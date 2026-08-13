@@ -12,13 +12,17 @@ const json = (body: unknown, status = 200) =>
 async function handleConsulta(
   kind: "dni" | "ruc",
   value: string | undefined,
+  options: { sucursales?: boolean } = {},
 ): Promise<Response> {
   if (!value) {
     return json({ ok: false, error: `Falta el ${kind}` }, 400);
   }
 
   try {
-    const data = kind === "dni" ? await consultarDni(value) : await consultarRuc(value);
+    const data =
+      kind === "dni"
+        ? await consultarDni(value)
+        : await consultarRuc(value, options);
     return json({ ok: true, data });
   } catch (error) {
     if (error instanceof SunatError) {
@@ -42,7 +46,12 @@ export function startServer(
         GET: (req) => handleConsulta("dni", req.params.dni),
       },
       "/api/ruc/:ruc": {
-        GET: (req) => handleConsulta("ruc", req.params.ruc),
+        GET: (req) => {
+          const sucursal = new URL(req.url).searchParams.get("sucursal");
+          return handleConsulta("ruc", req.params.ruc, {
+            sucursales: sucursal === "1",
+          });
+        },
       },
     },
     fetch() {
@@ -51,7 +60,7 @@ export function startServer(
           ok: true,
           endpoints: {
             dni: "GET /api/dni/:dni",
-            ruc: "GET /api/ruc/:ruc",
+            ruc: "GET /api/ruc/:ruc?sucursal=0|1",
             health: "GET /health",
           },
         },

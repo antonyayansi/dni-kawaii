@@ -1,3 +1,10 @@
+export type Sucursal = {
+  codigo: string | null;
+  tipoEstablecimiento: string | null;
+  direccion: string | null;
+  actividadEconomica: string | null;
+};
+
 export type SunatConsulta = {
   dni: string | null;
   ruc: string | null;
@@ -10,6 +17,7 @@ export type SunatConsulta = {
   nombreComercial: string | null;
   fechaInscripcion: string | null;
   fechaInicioActividades: string | null;
+  sucursales?: Sucursal[];
 };
 
 export type SearchHit = {

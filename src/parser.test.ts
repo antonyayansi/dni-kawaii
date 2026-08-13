@@ -7,10 +7,15 @@ import {
   isValidDni,
   parseDetalle,
   parseSearchHits,
+  parseSucursales,
 } from "./parser";
 
 const detalle = readFileSync(join(import.meta.dir, "../fixtures/detalle.html"), "utf8");
 const busqueda = readFileSync(join(import.meta.dir, "../fixtures/busqueda.html"), "utf8");
+const sucursalesHtml = readFileSync(
+  join(import.meta.dir, "../fixtures/sucursales.html"),
+  "utf8",
+);
 
 describe("parser", () => {
   test("extrae dni, ruc, razon social y domicilio del detalle", () => {
@@ -49,5 +54,27 @@ describe("parser", () => {
   test("valida dni de 8 dígitos", () => {
     expect(isValidDni("77021318")).toBe(true);
     expect(isValidDni("123")).toBe(false);
+  });
+
+  test("recorre la tabla de sucursales", () => {
+    expect(parseSucursales(sucursalesHtml)).toEqual([
+      {
+        codigo: "0001",
+        tipoEstablecimiento: "SU. SUCURSAL",
+        direccion:
+          "AV. HUANACAURE MZA. D LOTE. 17 C.P. VALLECITO (SALON MULTIUSO PILLAO MATAO) CUSCO - CUSCO - SAN JERONIMO",
+        actividadEconomica: "4741",
+      },
+      {
+        codigo: "0002",
+        tipoEstablecimiento: "SU. SUCURSAL",
+        direccion: "JR. EJEMPLO 123 - LIMA - LIMA - MIRAFLORES",
+        actividadEconomica: "6201",
+      },
+    ]);
+  });
+
+  test("tabla de sucursales vacía", () => {
+    expect(parseSucursales("<table><tbody></tbody></table>")).toEqual([]);
   });
 });

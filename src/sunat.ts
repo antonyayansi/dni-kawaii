@@ -8,6 +8,7 @@ import {
   isValidRuc,
   parseDetalle,
   parseSearchHits,
+  parseSucursales,
 } from "./parser";
 import { SunatError, type SunatConsulta } from "./types";
 
@@ -79,7 +80,10 @@ export async function consultarDni(dni: string): Promise<SunatConsulta> {
   return ensureMatch(parseDetalle(detalleHtml), { dni, ruc: hit.nroRuc });
 }
 
-export async function consultarRuc(ruc: string): Promise<SunatConsulta> {
+export async function consultarRuc(
+  ruc: string,
+  options: { sucursales?: boolean } = {},
+): Promise<SunatConsulta> {
   if (!isValidRuc(ruc)) {
     throw new SunatError("RUC inválido: debe tener 11 dígitos", 400);
   }
@@ -106,29 +110,61 @@ export async function consultarRuc(ruc: string): Promise<SunatConsulta> {
     throw new SunatError(`No hay ficha RUC para ${ruc}`, 404);
   }
 
+  let data: SunatConsulta;
   if (isDetalleHtml(html)) {
-    return ensureMatch(parseDetalle(html), { ruc });
+    data = ensureMatch(parseDetalle(html), { ruc });
+  } else {
+    const hits = parseSearchHits(html);
+    const hit = hits.find((item) => item.nroRuc === ruc) ?? hits[0];
+    if (!hit) {
+      throw new SunatError("SUNAT no devolvió la ficha de ese RUC", 404);
+    }
+
+    const detalleHtml = await session.post(POST_URL, {
+      accion: "consPorRuc",
+      actReturn: "1",
+      nroRuc: hit.nroRuc,
+      numRnd: hit.numRnd,
+      modo: "1",
+    }, POST_URL);
+
+    if (!isDetalleHtml(detalleHtml)) {
+      throw new SunatError("No se pudo leer la ficha detallada del RUC", 502);
+    }
+
+    data = ensureMatch(parseDetalle(detalleHtml), { ruc: hit.nroRuc });
   }
 
-  const hits = parseSearchHits(html);
-  const hit = hits.find((item) => item.nroRuc === ruc) ?? hits[0];
-  if (!hit) {
-    throw new SunatError("SUNAT no devolvió la ficha de ese RUC", 404);
+  if (options.sucursales) {
+    data.sucursales = await fetchSucursales(session, data);
   }
 
-  const detalleHtml = await session.post(POST_URL, {
-    accion: "consPorRuc",
-    actReturn: "1",
-    nroRuc: hit.nroRuc,
-    numRnd: hit.numRnd,
+  return data;
+}
+
+async function fetchSucursales(
+  session: SunatSession,
+  data: SunatConsulta,
+): Promise<ReturnType<typeof parseSucursales>> {
+  const nroRuc = data.ruc;
+  if (!nroRuc) {
+    throw new SunatError("No hay RUC para consultar sucursales", 502);
+  }
+
+  const html = await session.post(POST_URL, {
+    accion: "getLocAnex",
+    contexto: "ti-it",
     modo: "1",
+    nroRuc,
+    desRuc: data.razonSocial ?? "",
   }, POST_URL);
 
-  if (!isDetalleHtml(detalleHtml)) {
-    throw new SunatError("No se pudo leer la ficha detallada del RUC", 502);
+  const sucursales = parseSucursales(html);
+  if (sucursales.length === 0 && /request rejected|criterios de la b|btnAceptar/i.test(html)) {
+    dumpHtml("sucursales", html);
+    throw new SunatError("SUNAT no devolvió la tabla de sucursales", 502);
   }
-
-  return ensureMatch(parseDetalle(detalleHtml), { ruc: hit.nroRuc });
+  return sucursales;
 }
 
 async function openSession(): Promise<SunatSession> {

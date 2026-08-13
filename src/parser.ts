@@ -1,4 +1,4 @@
-import type { SearchHit, SunatConsulta } from "./types";
+import type { SearchHit, Sucursal, SunatConsulta } from "./types";
 
 const EMPTY = new Set(["", "-", "NINGUNO"]);
 
@@ -120,6 +120,26 @@ export function parseDetalle(html: string): SunatConsulta {
     fechaInscripcion: normalizeValue(fields["Fecha de Inscripción:"]),
     fechaInicioActividades: normalizeValue(fields["Fecha de Inicio de Actividades:"]),
   };
+}
+
+export function parseSucursales(html: string): Sucursal[] {
+  const tbody = html.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i)?.[1] ?? html;
+  const sucursales: Sucursal[] = [];
+
+  for (const row of tbody.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const cells = [...(row[1] ?? "").matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) =>
+      normalizeValue(cleanText(cell[1] ?? "")),
+    );
+    if (cells.length < 3) continue;
+    sucursales.push({
+      codigo: cells[0] ?? null,
+      tipoEstablecimiento: cells[1] ?? null,
+      direccion: cells[2] ?? null,
+      actividadEconomica: cells[3] ?? null,
+    });
+  }
+
+  return sucursales;
 }
 
 function parseListGroup(html: string): Record<string, string> {
