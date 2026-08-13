@@ -1,0 +1,10 @@
+node_modules
+debug
+.git
+.cursor
+.env
+.env.*
+*.md
+fixtures
+**/*.test.ts
+.DS_Store
