@@ -8,8 +8,8 @@ COPY --chown=bun:bun src ./src
 USER bun
 
 ENV HOST=0.0.0.0
-ENV PORT=3000
+ENV PORT=3200
 
-EXPOSE 3000
+EXPOSE 3200
 
 CMD ["bun", "run", "index.ts", "serve"]

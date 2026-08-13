@@ -8,8 +8,8 @@ Devuelve DNI, RUC, razón social y domicilio fiscal cuando SUNAT lo publica.
 
 ```bash
 docker compose up --build -d
-curl http://localhost:3000/health
-curl http://localhost:3000/api/dni/77021318
+curl http://localhost:3200/health
+curl http://localhost:3200/api/dni/77021318
 ```
 
 ```bash
@@ -25,8 +25,8 @@ bun run index.ts serve
 ```
 
 ```bash
-curl http://localhost:3000/api/dni/77021318
-curl http://localhost:3000/api/ruc/10770213181
+curl http://localhost:3200/api/dni/77021318
+curl http://localhost:3200/api/ruc/10770213181
 ```
 
 CLI:

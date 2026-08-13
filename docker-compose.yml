@@ -2,10 +2,10 @@ services:
   sunat-scraper:
     build: .
     ports:
-      - "${PORT:-3000}:3000"
+      - "${PORT:-3200}:3200"
     environment:
       HOST: 0.0.0.0
-      PORT: 3000
+      PORT: 3200
     restart: unless-stopped
     healthcheck:
       test:
@@ -13,7 +13,7 @@ services:
           "CMD",
           "bun",
           "-e",
-          "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1))",
+          "fetch('http://127.0.0.1:3200/health').then((r) => process.exit(r.ok ? 0 : 1))",
         ]
       interval: 30s
       timeout: 5s

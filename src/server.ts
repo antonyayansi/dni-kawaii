@@ -30,7 +30,7 @@ async function handleConsulta(
 }
 
 export function startServer(
-  port = Number(process.env.PORT ?? 3000),
+  port = Number(process.env.PORT ?? 3200),
   hostname = process.env.HOST ?? "0.0.0.0",
 ) {
   const server = Bun.serve({
